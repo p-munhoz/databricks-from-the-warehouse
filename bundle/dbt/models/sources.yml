@@ -1,0 +1,7 @@
+version: 2
+sources:
+  - name: bronze
+    database: workspace
+    schema: "{{ target.schema | replace('_silver', '_bronze') }}"
+    tables:
+      - name: github_events

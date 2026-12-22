@@ -1,0 +1,19 @@
+github_analytics:
+  target: dev
+  outputs:
+    dev:
+      type: databricks
+      catalog: workspace
+      schema: dev_dfw_silver
+      host: "{{ env_var('DATABRICKS_HOST') }}"
+      http_path: "/sql/1.0/warehouses/{{ env_var('DATABRICKS_WAREHOUSE_ID') }}"
+      auth_type: oauth
+      threads: 4
+    prod:
+      type: databricks
+      catalog: workspace
+      schema: prod_dfw_silver
+      host: "{{ env_var('DATABRICKS_HOST') }}"
+      http_path: "/sql/1.0/warehouses/{{ env_var('DATABRICKS_WAREHOUSE_ID') }}"
+      auth_type: oauth
+      threads: 4

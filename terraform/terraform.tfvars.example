@@ -1,0 +1,4 @@
+databricks_profile = "free-edition"
+catalog_name       = "workspace"
+environment        = "dev"
+project_prefix     = "dfw"

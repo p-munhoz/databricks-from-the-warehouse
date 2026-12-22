@@ -1,0 +1,77 @@
+bundle:
+  name: databricks-from-the-warehouse
+
+variables:
+  warehouse_id:
+    lookup:
+      warehouse: Serverless Starter Warehouse
+  catalog:
+    description: Unity Catalog catalog name
+    default: workspace
+  schema_prefix:
+    description: Schema prefix created by Terraform for the target environment
+    default: dev_dfw
+
+resources:
+  jobs:
+    smoke_check:
+      name: "[${bundle.target}] dfw-smoke-check"
+      tasks:
+        - task_key: check_environment
+          notebook_task:
+            notebook_path: ./src/check_env.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema_prefix: ${var.schema_prefix}
+              target: ${bundle.target}
+
+    github_analytics:
+      name: "[${bundle.target}] github-analytics"
+      max_concurrent_runs: 1
+      parameters:
+        - name: run_date
+          default: "2024-06-01"
+      environments:
+        - environment_key: dbt_cli
+          spec:
+            environment_version: "4"
+            dependencies:
+              - dbt-databricks==1.12.2
+      tasks:
+        - task_key: ingest_github
+          max_retries: 1
+          min_retry_interval_millis: 10000
+          notebook_task:
+            notebook_path: ./src/ingest_github.py
+            base_parameters:
+              schema_prefix: ${var.schema_prefix}
+        - task_key: dbt_build
+          depends_on:
+            - task_key: ingest_github
+          environment_key: dbt_cli
+          dbt_task:
+            source: WORKSPACE
+            project_directory: ${workspace.file_path}/dbt
+            warehouse_id: ${var.warehouse_id}
+            catalog: ${var.catalog}
+            schema: ${var.schema_prefix}_silver
+            commands:
+              - >-
+                dbt build --vars '{"run_date":"{{job.parameters.run_date}}"}'
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      profile: free-edition
+    variables:
+      schema_prefix: dev_dfw
+
+  prod:
+    mode: production
+    workspace:
+      profile: free-edition
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      schema_prefix: prod_dfw

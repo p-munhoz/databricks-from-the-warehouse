@@ -1,0 +1,4 @@
+name: github_analytics
+version: '1.0.0'
+profile: github_analytics
+config-version: 2

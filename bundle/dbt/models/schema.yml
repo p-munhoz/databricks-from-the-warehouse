@@ -1,0 +1,31 @@
+version: 2
+models:
+  - name: silver_issue_events
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: event_id
+        data_type: bigint
+        constraints:
+          - type: not_null
+        data_tests: [unique, not_null]
+      - name: repo_id
+        data_type: bigint
+        data_tests: [not_null]
+      - name: issue_number
+        data_type: bigint
+        data_tests: [not_null]
+      - name: action
+        data_type: string
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['opened', 'closed', 'reopened']
+      - name: event_ts
+        data_type: timestamp
+        data_tests: [not_null]
+      - name: event_date
+        data_type: date
+        data_tests: [not_null]
