@@ -1,0 +1,702 @@
+{
+  "datasets": [
+    {
+      "name": "oss_events",
+      "displayName": "OSS Data Engineering Events (2025-11-18)",
+      "queryLines": [
+        "SELECT event_id, event_type, repo_name, actor_type, is_bot,\n",
+        "       CASE WHEN is_bot THEN 1 ELSE 0 END AS bot_flag,\n",
+        "       CASE WHEN event_type = 'IssuesEvent' THEN 1 ELSE 0 END AS issue_flag,\n",
+        "       CASE WHEN event_type = 'PullRequestEvent' THEN 1 ELSE 0 END AS pr_flag,\n",
+        "       CASE WHEN event_type IN ('PullRequestReviewEvent', 'PullRequestReviewCommentEvent') THEN 1 ELSE 0 END AS review_flag,\n",
+        "       CASE WHEN event_type = 'WatchEvent' THEN 1 ELSE 0 END AS star_flag,\n",
+        "       event_ts, event_hour\n",
+        "FROM workspace.dev_dfw_dashboard.oss_events;"
+      ]
+    },
+    {
+      "name": "issues",
+      "displayName": "Issues (Regression Lab)",
+      "queryLines": [
+        "SELECT CAST(repo_id AS STRING) AS repository,\n",
+        "       CAST(issue_number AS STRING) AS issue_number,\n",
+        "       events, closures, reopenings, closed_once_or_more, closed_at_end, last_state\n",
+        "FROM workspace.dev_dfw_dashboard.issue_summary;"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "oss_overview",
+      "displayName": "OSS Data Engineering (2025-11-18)",
+      "layout": [
+        {
+          "widget": {
+            "name": "oss_header",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## State of Data Engineering OSS (GH Archive, 2025-11-18 UTC)\n",
+                "426 real public GitHub events across apache/airflow, duckdb/duckdb, dbt-labs/dbt-core, delta-io/delta, dagster-io/dagster, and pola-rs/polars. Actor logins are reduced to Human vs Bot."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_oss_repo",
+            "queries": [
+              {
+                "name": "q_repo",
+                "query": {
+                  "datasetName": "oss_events",
+                  "fields": [
+                    {
+                      "name": "repo_name",
+                      "expression": "`repo_name`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "repo_name",
+                    "displayName": "Repository",
+                    "queryName": "q_repo"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Repository"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_oss_actor",
+            "queries": [
+              {
+                "name": "q_actor",
+                "query": {
+                  "datasetName": "oss_events",
+                  "fields": [
+                    {
+                      "name": "actor_type",
+                      "expression": "`actor_type`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "actor_type",
+                    "displayName": "Actor type",
+                    "queryName": "q_actor"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Actor type"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_total_events",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "oss_events",
+                  "fields": [
+                    {
+                      "name": "count(event_id)",
+                      "expression": "COUNT(`event_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "count(event_id)",
+                  "displayName": "Total events"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Total events"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_bot_events",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "oss_events",
+                  "fields": [
+                    {
+                      "name": "sum(bot_flag)",
+                      "expression": "SUM(`bot_flag`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(bot_flag)",
+                  "displayName": "Bot events"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Bot events"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 4,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_stars",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "oss_events",
+                  "fields": [
+                    {
+                      "name": "sum(star_flag)",
+                      "expression": "SUM(`star_flag`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(star_flag)",
+                  "displayName": "Stars (WatchEvent)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Stars (WatchEvent)"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 4,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_by_repo",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "oss_events",
+                  "fields": [
+                    {
+                      "name": "repo_name",
+                      "expression": "`repo_name`"
+                    },
+                    {
+                      "name": "actor_type",
+                      "expression": "`actor_type`"
+                    },
+                    {
+                      "name": "count(event_id)",
+                      "expression": "COUNT(`event_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "repo_name",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Repository"
+                },
+                "y": {
+                  "fieldName": "count(event_id)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Events"
+                },
+                "color": {
+                  "fieldName": "actor_type",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Actor type"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Events by repository (Human vs Bot)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 7,
+            "width": 3,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_by_type",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "oss_events",
+                  "fields": [
+                    {
+                      "name": "event_type",
+                      "expression": "`event_type`"
+                    },
+                    {
+                      "name": "count(event_id)",
+                      "expression": "COUNT(`event_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "event_type",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Event type"
+                },
+                "y": {
+                  "fieldName": "count(event_id)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Events"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Events by type"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 7,
+            "width": 3,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_hourly",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "oss_events",
+                  "fields": [
+                    {
+                      "name": "event_hour",
+                      "expression": "`event_hour`"
+                    },
+                    {
+                      "name": "count(event_id)",
+                      "expression": "COUNT(`event_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "event_hour",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Hour (UTC)"
+                },
+                "y": {
+                  "fieldName": "count(event_id)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Events"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Hourly activity (UTC)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 6,
+            "height": 5
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    },
+    {
+      "name": "regression_lab",
+      "displayName": "Regression Lab (2 Issues)",
+      "layout": [
+        {
+          "widget": {
+            "name": "scope_note",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Regression Lab (2024-06-01, 12:00 to 13:00 UTC)\n",
+                "Two selected issues (repos 533754536 and 808193529) verifying closure events (3) vs distinct issues closed (2) vs last seen closed (1)."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_repo",
+            "queries": [
+              {
+                "name": "filter_repo_q",
+                "query": {
+                  "datasetName": "issues",
+                  "fields": [
+                    {
+                      "name": "repository",
+                      "expression": "`repository`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "repository",
+                    "displayName": "Repository",
+                    "queryName": "filter_repo_q"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Repository"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_closures",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "issues",
+                  "fields": [
+                    {
+                      "name": "sum(closures)",
+                      "expression": "SUM(`closures`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(closures)",
+                  "displayName": "Closure events"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Closure events"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_distinct_closed",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "issues",
+                  "fields": [
+                    {
+                      "name": "sum(closed_once_or_more)",
+                      "expression": "SUM(`closed_once_or_more`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(closed_once_or_more)",
+                  "displayName": "Issues closed at least once"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Issues closed at least once"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 4,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_last_closed",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "issues",
+                  "fields": [
+                    {
+                      "name": "sum(closed_at_end)",
+                      "expression": "SUM(`closed_at_end`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(closed_at_end)",
+                  "displayName": "Last seen closed"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Last seen closed"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 4,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "tbl_issues",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "issues",
+                  "fields": [
+                    {
+                      "name": "repository",
+                      "expression": "`repository`"
+                    },
+                    {
+                      "name": "issue_number",
+                      "expression": "`issue_number`"
+                    },
+                    {
+                      "name": "events",
+                      "expression": "`events`"
+                    },
+                    {
+                      "name": "closures",
+                      "expression": "`closures`"
+                    },
+                    {
+                      "name": "reopenings",
+                      "expression": "`reopenings`"
+                    },
+                    {
+                      "name": "last_state",
+                      "expression": "`last_state`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "repository",
+                    "title": "Repository"
+                  },
+                  {
+                    "fieldName": "issue_number",
+                    "title": "Issue"
+                  },
+                  {
+                    "fieldName": "events",
+                    "title": "Events"
+                  },
+                  {
+                    "fieldName": "closures",
+                    "title": "Closures"
+                  },
+                  {
+                    "fieldName": "reopenings",
+                    "title": "Reopenings"
+                  },
+                  {
+                    "fieldName": "last_state",
+                    "title": "Last state"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Issue breakdown"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 7,
+            "width": 6,
+            "height": 4
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    }
+  ]
+}

@@ -92,7 +92,7 @@ CREATE SCHEMA workspace.dev_dfw_replay_gold;
 CREATE VOLUME workspace.dev_dfw_replay_raw.landing;
 ```
 
-In a local copy of the ZIP, add this entry under the existing `targets:` key in `bundle/databricks.yml`, aligned with `dev` and `prod`.
+In your local clone, add this entry under the existing `targets:` key in `bundle/databricks.yml`, aligned with `dev` and `prod`.
 
 ```yaml
   replay:
@@ -201,3 +201,15 @@ From the project root, download the original hour locally and regenerate the pro
 curl -fsSL https://data.gharchive.org/2024-06-01-12.json.gz -o /tmp/gh-2024-06-01-12.json.gz
 python3 extract.py /tmp/gh-2024-06-01-12.json.gz
 ```
+
+## 5. 24-hour OSS Data Engineering dataset and AI/BI Dashboard (Part 14)
+
+Alongside the three-event regression fixture, `fixtures/oss_benchmark/gharchive-2025-11-18.jsonl.gz` (5.9 KB) holds 426 real public GitHub events from November 18, 2025 (UTC) across six data engineering repositories (`apache/airflow`, `duckdb/duckdb`, `dbt-labs/dbt-core`, `delta-io/delta`, `dagster-io/dagster`, and `pola-rs/polars`). Actor logins are reduced to an `is_bot` boolean flag so no personal usernames are stored.
+
+To regenerate the snapshot for another UTC date:
+
+```bash
+python3 extract_oss.py 2025-11-18
+```
+
+Upload the archive to your landing Volume, load it with `read_files(...)` into `workspace.dev_dfw_dashboard.oss_events` (see Part 14), and import or inspect the two-page Lakeview dashboard definition stored in `bundle/dashboards/github_activity.lvdash.json`.
